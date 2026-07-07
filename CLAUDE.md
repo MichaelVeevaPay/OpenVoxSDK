@@ -53,18 +53,64 @@ bd close <id>         # Complete work
 
 ## Build & Test
 
-_Add your build and test commands here_
-
 ```bash
-# Example:
-# npm install
-# npm test
+# Install for development (editable)
+pip install -e .
+
+# Unit tests (in-process stdlib mock — no server needed)
+python3 -m pytest tests/ -v
+
+# Live integration tests against the running OpenVox server
+OPENVOX_LIVE=1 python3 -m pytest tests/test_live.py -v
+
+# Vendor the SDK into the Claude Code skill at ~/.claude/skills/openvox/
+bash scripts/sync_to_skill.sh
 ```
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+**OpenVox SDK** is a typed Python wrapper around the local OpenVox
+HTTP API at `http://127.0.0.1:9876/v1`. Zero runtime dependencies —
+stdlib (`urllib`, `json`, `base64`, `http.server`) only.
+
+```
+OpenVoxSDK/
+├── openvox/
+│   ├── client.py       # HTTP client: all 8 endpoints, 429 backoff, SSE parser
+│   ├── synthesize.py   # speak() / stream() / WAVConcatenator
+│   ├── chunking.py     # smart_chunk_text (CJK-aware, ported from OpenVox backend.py)
+│   ├── clones.py       # clone discovery helpers
+│   ├── models.py       # dataclasses: Model, Voice, Language, SpeechParams, StreamChunk
+│   ├── errors.py       # typed exceptions: ServerDown, RateLimited, VoiceNotFound, ...
+│   ├── constants.py    # verified API constants
+│   └── cli/            # `openvox-speak`, `openvox-voices` console scripts
+├── bin/                # direct shims (no install required)
+├── scripts/
+│   └── sync_to_skill.sh  # vendors openvox/ into ~/.claude/skills/openvox/
+└── tests/
+    ├── fake_server.py  # stdlib ThreadingHTTPServer mirroring the verified API
+    └── test_*.py       # 35 unit tests + 9 live tests (OPENVOX_LIVE=1)
+```
+
+The companion **Claude Code skill** at `~/.claude/skills/openvox/`
+ships a vendored copy of the `openvox/` package plus thin
+`speak.py`/`voices.py` entrypoints. Update with `sync_to_skill.sh`
+when the SDK changes.
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- **No runtime dependencies.** Stdlib only.
+- **Errors are typed.** Catch `ServerDown` for graceful text fallback;
+  other errors are programming bugs (`InvalidRequest`) or
+  configuration mistakes (`VoiceNotFound`) — do not retry.
+- **Voice clones are first-class.** A clone is just a voice id; the
+  SDK's `cloned_voices()` / `find_voice()` make discovery ergonomic.
+  Clones have no creation API — uploads happen in the OpenVox GUI.
+- **Auto-chunking for long text.** `speak()` runs
+  `smart_chunk_text()` (CJK-aware, ~40 words/chunk) before
+  concatenating WAVs server-side. Don't pre-chunk manually.
+- **The text reply is authoritative.** Audio is additive — when the
+  server is unreachable, the caller should fall back to text, not
+  block.
+- **All `.md` docs are authored Michael Pay** (not Claude/AI),
+  per the user's global CLAUDE.md instruction.

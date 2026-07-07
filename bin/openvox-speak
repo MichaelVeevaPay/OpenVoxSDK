@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Console-script shim: invoke `python -m openvox.cli.speak` with all args.
+
+Forwards argv. Lives in bin/ so the SDK is usable directly from a git
+checkout without `pip install`. Once installed via `pip install -e .`
+the `openvox-speak` console script supersedes this.
+"""
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO = os.path.dirname(_HERE)
+if _REPO not in sys.path:
+    sys.path.insert(0, _REPO)
+
+from openvox.cli.speak import main
+
+sys.exit(main(sys.argv[1:]))

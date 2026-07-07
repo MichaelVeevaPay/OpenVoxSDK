@@ -3,3 +3,20 @@
 .dolt/
 *.db
 .beads-credential-key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# macOS
+.DS_Store
+
+# Local artifacts
+*.wav
+.openvox_cache/

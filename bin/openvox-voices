@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Console-script shim for `openvox-voices`.
+
+See bin/openvox-speak for the rationale behind having both a bin/
+shim and a console_script entry point.
+"""
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO = os.path.dirname(_HERE)
+if _REPO not in sys.path:
+    sys.path.insert(0, _REPO)
+
+from openvox.cli.voices import main
+
+sys.exit(main(sys.argv[1:]))
