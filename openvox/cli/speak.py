@@ -32,8 +32,10 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Synthesize speech via OpenVox (local voice server).",
     )
     p.add_argument("text", nargs="?", help="Text to speak (reads from stdin if omitted)")
-    p.add_argument("--model", default="omnivoice", help="Model id (default: omnivoice)")
-    p.add_argument("--voice", help="Voice id (required; default: first voice for the language)")
+    p.add_argument("--model", default="supertonic-3",
+                   help="Model id (default: supertonic-3)")
+    p.add_argument("--voice", default="F4",
+                   help="Voice id (default: F4 / Elena on supertonic-3)")
     p.add_argument("--language", default="en", help="Language code (default: en)")
     p.add_argument("--play", dest="play", action="store_true", default=True,
                    help="Have the server play the audio locally (default)")
@@ -67,15 +69,50 @@ def _collect_parameters(args: argparse.Namespace) -> dict:
 
 
 def _resolve_voice(vox: OpenVox, model: str, language: str, voice: str | None, *, quiet: bool) -> str:
+    """Return the voice id to use.
+
+    The CLI defaults --voice="F4" (Elena on supertonic-3). If the caller
+    passes --model omnivoice (or any other model), F4 may be invalid —
+    in that case we resolve dynamically: prefer presets, fall back to
+    the first available voice. The --auto-pick flag is the recommended
+    way to opt into that fallback for unknown voice ids; here we just
+    look up by voice name when the id isn't recognized.
+    """
     if voice:
-        return voice
+        # Validate the requested voice exists on this model; if not, try
+        # matching by name (e.g. user said --model omnivoice and we still
+        # default to "Elena").
+        voices = vox.voices(model, language=language)
+        if any(v.id == voice for v in voices):
+            return voice
+        # Try matching by display name (Elena / Michael / etc.)
+        named = next((v for v in voices if v.name.lower() == voice.lower()), None)
+        if named is not None:
+            if not quiet:
+                print(f"openvox-speak: resolved {voice!r} -> {named.id} ({named.name}) "
+                      f"on {model}", file=sys.stderr)
+            return named.id
+        # Last resort: fall back to first preset.
+        presets = [v for v in voices if not v.is_cloned]
+        chosen = presets[0] if presets else (voices[0] if voices else None)
+        if chosen is None:
+            raise OpenVoxError(
+                f"No voices available for model={model} language={language}")
+        if not quiet:
+            print(f"openvox-speak: voice {voice!r} not found on {model}; "
+                  f"falling back to first preset: {chosen.id} ({chosen.name})",
+                  file=sys.stderr)
+        return chosen.id
     voices = vox.voices(model, language=language)
     if not voices:
         raise OpenVoxError(f"No voices available for model={model} language={language}")
+    presets = [v for v in voices if not v.is_cloned]
+    chosen = presets[0] if presets else voices[0]
     if not quiet:
-        print(f"openvox-speak: no --voice given, using first preset: {voices[0].id} ({voices[0].name})",
-              file=sys.stderr)
-    return voices[0].id
+        kind = "preset" if not chosen.is_cloned else "cloned voice"
+        print(f"openvox-speak: no --voice given, using first {kind}: "
+              f"{chosen.id} ({chosen.name})", file=sys.stderr)
+    return chosen.id
 
 
 def main(argv: Sequence[str] | None = None) -> int:

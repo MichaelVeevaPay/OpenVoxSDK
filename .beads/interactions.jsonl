@@ -6,3 +6,4 @@
 {"id":"int-53021d9c","kind":"field_change","created_at":"2026-07-07T23:40:17.089275Z","actor":"Michael Pay","issue_id":"openvox-yxc","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Closed"}}
 {"id":"int-e093b91a","kind":"field_change","created_at":"2026-07-07T23:40:18.033199Z","actor":"Michael Pay","issue_id":"openvox-l9q","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
 {"id":"int-d01fdc1b","kind":"field_change","created_at":"2026-07-07T23:42:13.057866Z","actor":"Michael Pay","issue_id":"openvox-mxw","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Closed"}}
+{"id":"int-180ec39d","kind":"field_change","created_at":"2026-07-07T23:45:05.526038Z","actor":"Michael Pay","issue_id":"openvox-qqr","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Closed"}}

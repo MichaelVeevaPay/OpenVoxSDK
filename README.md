@@ -77,6 +77,10 @@ openvox-speak "hello world"
 openvox-speak "from the clone" --model omnivoice --voice Michael \
   --language en --no-play --out hello.wav
 
+# Default voice is Elena (F4) on Supertonic 3 — change with --voice/--model
+openvox-speak "hello"   # uses supertonic-3 + F4 (Elena)
+openvox-speak "hello" --model omnivoice --voice Elena  # name-fallback works too
+
 # Stream for low latency
 openvox-speak --stream "longer narration"
 ```
