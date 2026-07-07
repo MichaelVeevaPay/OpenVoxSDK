@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "openvox",
+  "project_id": "bcacb54b-4f6b-42d2-9611-2c8511855fff"
+}
